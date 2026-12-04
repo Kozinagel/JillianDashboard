@@ -567,6 +567,17 @@
   @media (max-width:700px){ .tax-quarters{ grid-template-columns:1fr 1fr; } }
 
   /* ---------- Self-Pay Dashboard ---------- */
+  .sp-row{ border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; background:#fff; }
+  .sp-row.st-paused{ border-left:4px solid #c98a1b; background:#fbf3e3; }
+  .sp-row.st-active{ border-left:4px solid #2f7d5b; }
+  .sp-head{ display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+  .sp-name{ font-weight:700; font-size:14px; min-width:150px; }
+  .sp-stat{ font-size:12px; color:var(--ink-soft); }
+  .sp-stat b{ display:block; font-size:14px; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .sp-owed{ color:#b3261e !important; }
+  .sp-sess{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 0; border-top:1px dashed var(--line); margin-top:8px; font-size:13px; }
+  .sp-sess input[type=text], .sp-sess input[type=date], .sp-sess input[type=number], .sp-head input, .sp-head select{ font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; }
+  .sp-sess input[type=number], .sp-head input[type=number]{ width:80px; }
   .selfpay-strip{ display:flex; flex-wrap:wrap; gap:10px; }
   .selfpay-tile{
     background:var(--calm-bg); border:1px solid var(--line); border-radius:10px; padding:10px 14px; flex:1; min-width:150px;
@@ -791,6 +802,7 @@
     <div class="page-nav">
       <button class="page-nav-btn active" data-page="main">Main</button>
       <button class="page-nav-btn" data-page="invoicing">Invoicing &amp; Roster</button>
+      <button class="page-nav-btn" data-page="selfpay">Self-Pay</button>
       <button class="page-nav-btn" data-page="contacts">Non-Clients</button>
     </div>
 
@@ -800,6 +812,7 @@
       <button class="btn" id="addTaskBtn">✚ Add a New Task</button>
       <span class="panel-note">Log a Call → Hours Log · Add a New Task → Actions Due or a Personal Project</span>
     </div>
+    <div id="revenueSnapshot" class="selfpay-strip" style="margin:0 0 16px;"></div>
     <div class="grid">
       <div class="col">
 
@@ -1064,6 +1077,14 @@
         <input type="number" id="crRateInput" placeholder="Rate $/hr" style="width:90px;" min="0">
         <button class="btn" id="addClientBtn">Add client</button>
       </div>
+    </section>
+    </div>
+
+    <div id="page-selfpay" class="page" style="display:none;">
+    <section class="panel" style="margin-top:18px;">
+      <div class="panel-head"><div class="titles"><span class="panel-title">Self-Pay Clients</span><span class="badge">Venmo · no invoicing</span></div></div>
+      <p class="panel-note" style="margin:0 0 12px;">Log each session and tick it when the Venmo payment arrives. Anything unticked shows as owed. Counts before Dec 4 come from your sheet and are editable. Ask me to sweep your calendar and Venmo emails to fill this in.</p>
+      <div id="selfPayPage"></div>
     </section>
     </div>
 
@@ -1405,6 +1426,14 @@ let STATE = {
   // in this file's public source (your repo is public for free GitHub Pages hosting).
   businessInfo: { name:"", address:"", phone:"", email:"", ein:"", bankName:"", bankAccount:"", achRouting:"" },
   nextInvoiceNumber: 1,
+
+  // Self-Pay tracking: sessions logged going forward (Dec 2026 on); "base" is sessions already
+  // counted in the sheet's year-to-date totals, so nothing is double counted.
+  selfPay: {
+    sessions: [],
+    base: { "lisa-s":10, "lisa-c":13, "courtney":7, "clodagh":2, "regina":2, "elizabeth":2, "lindsay-flood":1 },
+    rates: { "lisa-s":200, "lisa-c":200, "courtney":150, "clodagh":375, "regina":200, "elizabeth":250, "lindsay-flood":200 },
+  },
 
   // Personal Projects — ongoing personal initiatives (party planning, trips, anything that
   // isn't client work), each with an optional target date and its own task checklist.
@@ -1890,6 +1919,13 @@ function loadIntoState(obj){
   STATE.businessInfo = obj.businessInfo || STATE.businessInfo;
   STATE.nextInvoiceNumber = (obj.nextInvoiceNumber !== undefined && obj.nextInvoiceNumber !== null) ? obj.nextInvoiceNumber : STATE.nextInvoiceNumber;
   STATE.personalProjects = obj.personalProjects || STATE.personalProjects;
+  if(obj.selfPay){
+    STATE.selfPay = {
+      sessions: obj.selfPay.sessions || [],
+      base: Object.assign({}, STATE.selfPay.base, obj.selfPay.base || {}),
+      rates: Object.assign({}, STATE.selfPay.rates, obj.selfPay.rates || {}),
+    };
+  }
 
   // One-time migration for data saved before the Invoice Board redesign:
   // old "draft" status → "pending"; old "overdue" status → "sent" + overdue:true;
@@ -2179,7 +2215,7 @@ function loadIntoState(obj){
   // One-time sync (Nov 12): Look Ahead trimmed to Big items, Family & School Watch refreshed (no sports),
   // invoices matched to the 11/10 sheet, Tali / Helen / Andrew / Elizabeth roster updates.
   // Every step is idempotent. Manual Look Ahead items and manually added dated Family items are kept.
-  const CURRENT_SYNC_NOV12_VERSION = 8;
+  const CURRENT_SYNC_NOV12_VERSION = 10;
   if(!obj.syncNov12Version || obj.syncNov12Version < CURRENT_SYNC_NOV12_VERSION){
     const manual = [];
     ["30","60","90"].forEach(b => (STATE.lookAhead[b]||[]).forEach(it => { if(it.note === "Added manually") manual.push({bucket:b, it}); }));
@@ -2326,6 +2362,26 @@ function loadIntoState(obj){
     setSt("regina","paused");
     const cbi = STATE.invoices.find(i => i.client==="generate" && near(i.amount,3750) && i.status==="sent");
     if(cbi) cbi.desc = "Prepay next 10 hours";
+
+    // ---- Carve AI: one-time event, $13,500 total received ----
+    STATE.invoices.forEach(i => {
+      if(i.client==="sakata" && i.id===51){ i.desc = "Carve AI one-time event, payment 1 (split between payments is an estimate; total received is $13,500)"; }
+      if(i.client==="sakata" && i.id===52){ i.desc = "Carve AI one-time event, payment 2 (total received $13,500, paid to personal account)"; }
+    });
+    const skc = STATE.clients.find(x => x.id==="sakata");
+    if(skc) skc.meta = "One-time event (complete) · $13,500 received · self-pay";
+
+    // ---- Regina met Nov 24, Venmo reminder sent Dec 4, payment not yet received ----
+    setSt("regina","active");
+    const spx = STATE.selfPay.sessions;
+    if(!spx.some(x => x.client==="regina" && x.date==="2026-11-24")){
+      spx.push({ id: spx.length ? Math.max(...spx.map(x=>x.id))+1 : 1, client:"regina", date:"2026-11-24", amount:Number(STATE.selfPay.rates.regina)||200, paid:false, note:"Venmo reminder sent 12/4" });
+    }
+    STATE.actions = STATE.actions || [];
+    const rl = "Follow up: Regina Venmo for the 11/24 session (reminder sent 12/4)";
+    if(!STATE.actions.some(a => a.label === rl)){
+      STATE.actions.push({ id: STATE.actions.length ? Math.max(...STATE.actions.map(a=>a.id))+1 : 1, client:null, label:rl, days:5, done:false });
+    }
 
     STATE.syncNov12Version = CURRENT_SYNC_NOV12_VERSION;
     migratedOct12 = true;
@@ -3260,7 +3316,7 @@ function renderSelfPayDashboard(){
     const reason = bt.selfPay ? "Self-pay" : "Tracked separately";
     const ytd = STATE.invoices
       .filter(i => i.client === c.id && i.kind !== "reimbursement" && i.status === "paid" && (i.sentDate||"").startsWith(thisYear))
-      .reduce((s,i) => s + (Number(i.amount) || 0), 0);
+      .reduce((s,i) => s + (Number(i.amount) || 0), 0) + STATE.selfPay.sessions.filter(x => x.client===c.id && x.paid).reduce((s,x) => s + (Number(x.amount)||0), 0);
     const ytdShown = ovVal("sp_"+c.id, ytd);
     grandTotal += ytdShown;
     const stc = c.status === "paused" ? "st-paused" : "st-active";
@@ -3619,6 +3675,108 @@ function populateAddTaskTargets(){
   if([...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
 }
 
+/* ---------- Self-Pay page + main-page revenue snapshot ---------- */
+function spClients(){ return STATE.clients.filter(c => isExcludedFromRevenue(c.id)); }
+function spStats(c){
+  const sp = STATE.selfPay;
+  const year = new Date().getFullYear().toString();
+  const basePaid = STATE.invoices.filter(i => i.client===c.id && i.kind!=="reimbursement" && i.status==="paid" && (i.sentDate||"").startsWith(year))
+    .reduce((t,i)=>t+(Number(i.amount)||0),0);
+  const mine = sp.sessions.filter(x => x.client===c.id).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const trackedPaid = mine.filter(x=>x.paid).reduce((t,x)=>t+(Number(x.amount)||0),0);
+  const owed = mine.filter(x=>!x.paid).reduce((t,x)=>t+(Number(x.amount)||0),0);
+  const baseN = Number((sp.base||{})[c.id]) || 0;
+  return { mine, collected: basePaid + trackedPaid, owed, sessionCount: baseN + mine.length, unpaidCount: mine.filter(x=>!x.paid).length, baseN, rate: Number((sp.rates||{})[c.id]) || 0 };
+}
+function spTotals(){
+  let collected=0, owed=0;
+  spClients().forEach(c => { const st = spStats(c); collected += st.collected; owed += st.owed; });
+  return { collected, owed };
+}
+function businessTotals(){
+  const fee = STATE.invoices.filter(i => i.kind!=="reimbursement" && i.amount!=="" && i.amount!=null && !isExcludedFromRevenue(i.client));
+  const sum = st => fee.filter(i=>i.status===st).reduce((t,i)=>t+(Number(i.amount)||0),0);
+  return { received:sum("paid"), sent:sum("sent"), pending:sum("pending") };
+}
+const spMoney = n => "$" + Math.round(n).toLocaleString();
+function renderRevenueSnapshot(){
+  const el = document.getElementById("revenueSnapshot"); if(!el) return;
+  const b = businessTotals(), sp = spTotals();
+  const total = b.received + b.sent + b.pending + sp.collected + sp.owed;
+  const tile = (l,v,cls) => `<div class="selfpay-tile ${cls||""}"><div class="lbl">${l}</div><div class="val">${v}</div></div>`;
+  el.innerHTML = tile("Business received YTD", spMoney(b.received)) +
+    tile("Business sent + pending", spMoney(b.sent + b.pending)) +
+    tile("Self-pay collected YTD", spMoney(sp.collected)) +
+    tile("Self-pay owed (Venmo)", spMoney(sp.owed)) +
+    tile("Total revenue estimate", spMoney(total), "total");
+}
+function renderSelfPayPage(){
+  const el = document.getElementById("selfPayPage"); if(!el) return;
+  const sp = STATE.selfPay, tot = spTotals();
+  const rows = spClients().map(c => {
+    const st = spStats(c), paused = c.status==="paused";
+    if(c.id==="sakata"){
+      return `<div class="sp-row st-active" data-cid="${c.id}"><div class="sp-head">
+        <div class="sp-name">${c.name}</div>
+        <div class="sp-stat">Type<b>One-time event</b></div>
+        <div class="sp-stat">Status<b>Complete</b></div>
+        <div class="sp-stat">Received<b>${spMoney(st.collected)}</b></div>
+        <div class="sp-stat">Owed<b>${spMoney(st.owed)}</b></div>
+      </div></div>`;
+    }
+    const sessHtml = st.mine.slice().reverse().map(x => `<div class="sp-sess" data-sid="${x.id}">
+        <input type="date" data-sp-f="date" value="${escAttr(x.date)}">
+        <input type="number" step="1" data-sp-f="amount" value="${Number(x.amount)||0}">
+        <label><input type="checkbox" data-sp-f="paid" ${x.paid?"checked":""}> Venmo received</label>
+        <input type="text" data-sp-f="note" placeholder="note" value="${escAttr(x.note||"")}" style="flex:1; min-width:120px;">
+        <button class="mini-btn" data-sp-del="${x.id}">Remove</button>
+      </div>`).join("");
+    return `<div class="sp-row ${paused?"st-paused":"st-active"}" data-cid="${c.id}">
+      <div class="sp-head">
+        <div class="sp-name">${c.name}</div>
+        <select data-sp-status="${c.id}"><option value="active" ${paused?"":"selected"}>Active</option><option value="paused" ${paused?"selected":""}>Paused</option></select>
+        <div class="sp-stat">Rate / session<b><input type="number" step="1" data-sp-rate="${c.id}" value="${st.rate}"></b></div>
+        <div class="sp-stat">Sessions before tracking<b><input type="number" step="1" data-sp-base="${c.id}" value="${st.baseN}"></b></div>
+        <div class="sp-stat">Sessions total<b>${st.sessionCount}</b></div>
+        <div class="sp-stat">Collected YTD<b>${spMoney(st.collected)}</b></div>
+        <div class="sp-stat">Owed<b class="${st.owed>0?"sp-owed":""}">${spMoney(st.owed)}${st.unpaidCount?` (${st.unpaidCount} session${st.unpaidCount>1?"s":""})`:""}</b></div>
+        <button class="mini-btn" data-sp-add="${c.id}">+ Log session</button>
+      </div>${sessHtml}</div>`;
+  }).join("");
+  el.innerHTML = `<div class="selfpay-strip" style="margin-bottom:14px;">
+      <div class="selfpay-tile"><div class="lbl">Collected YTD</div><div class="val">${spMoney(tot.collected)}</div></div>
+      <div class="selfpay-tile"><div class="lbl">Owed (sessions held, Venmo not received)</div><div class="val">${spMoney(tot.owed)}</div></div>
+      <div class="selfpay-tile total"><div class="lbl">Self-pay total</div><div class="val">${spMoney(tot.collected+tot.owed)}</div></div>
+    </div>` + (rows || `<div class="empty-state">No self-pay clients yet.</div>`);
+}
+(function(){
+  const root = document.getElementById("selfPayPage");
+  const redo = () => { renderSelfPayPage(); renderRevenueSnapshot(); renderSelfPayDashboard(); markDirty(); };
+  root.addEventListener("click", e => {
+    const add = e.target.closest("[data-sp-add]"), del = e.target.closest("[data-sp-del]");
+    if(add){
+      const cl = add.dataset.spAdd, sp = STATE.selfPay;
+      const id = sp.sessions.length ? Math.max(...sp.sessions.map(x=>x.id))+1 : 1;
+      sp.sessions.push({ id, client:cl, date:todayISO(), amount:Number(sp.rates[cl])||0, paid:false, note:"" });
+      redo();
+    } else if(del){
+      STATE.selfPay.sessions = STATE.selfPay.sessions.filter(x => x.id !== Number(del.dataset.spDel));
+      redo();
+    }
+  });
+  root.addEventListener("change", e => {
+    const t = e.target, sp = STATE.selfPay;
+    if(t.dataset.spStatus){ const c = STATE.clients.find(x=>x.id===t.dataset.spStatus); if(c) c.status = t.value; }
+    else if(t.dataset.spRate){ sp.rates[t.dataset.spRate] = Number(t.value)||0; }
+    else if(t.dataset.spBase){ sp.base[t.dataset.spBase] = Number(t.value)||0; }
+    else if(t.dataset.spF){
+      const row = t.closest("[data-sid]"), x = sp.sessions.find(y => y.id === Number(row.dataset.sid));
+      if(x){ const f = t.dataset.spF; x[f] = f==="paid" ? t.checked : (f==="amount" ? (Number(t.value)||0) : t.value); if(f==="paid") x.paidDate = t.checked ? todayISO() : ""; }
+    }
+    redo();
+  });
+})();
+
 function renderAll(){
   populateInlineClientSelects();
   renderToday();
@@ -3630,6 +3788,8 @@ function renderAll(){
   renderBusinessInfo();
   renderInvoiceBoard();
   renderReceivablesSummary();
+  renderRevenueSnapshot();
+  renderSelfPayPage();
   renderInvoiceChecklist();
   renderMonthlySummary();
   renderContacts();
