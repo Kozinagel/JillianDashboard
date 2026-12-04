@@ -1212,23 +1212,21 @@ let STATE = {
 
   lookAhead: {
     "30": [
-      { id:301, client:"glyphic", date:"2026-11-17", title:"Helen (Glyphic) weekly coaching begins", note:"Tue Nov 17, 2pm; weekly on Tuesdays", needsPrepNow:false },
-      { id:307, client:null, date:"2026-11-25", title:"Thanksgiving week: River early release", note:"Wed Nov 25, middle school dismissal 11:20am (Tigers' Den closes 4pm)", needsPrepNow:false },
-      { id:308, client:null, date:"2026-11-26", title:"Thanksgiving: River off Thu Nov 26 and Fri Nov 27", note:"No school Nov 26-27; back Mon Nov 30. Calendar still shows coaching on Thanksgiving Day (Courtney 1pm, Tali 3pm)", needsPrepNow:false },
       { id:302, client:null, date:"2026-12-04", title:"Chief of Staff Roundtable: Advisory Board meeting", note:"Fri Dec 4, 10am", needsPrepNow:false },
-      { id:309, client:null, date:"2026-12-03", title:"Birthday: Regina Hufnagel", note:"Thu Dec 3", needsPrepNow:false },
+      { id:320, client:"sgh-admin", date:"2026-12-07", title:"SGH planning meeting: Senior Admin Specialist job description / EA designation and pilot next steps", note:"Mon Dec 7, 9am; deck (slides 34-35) and draft job description received Dec 4", needsPrepNow:false },
       { id:303, client:null, date:"2026-12-09", title:"Podcast interview with Jeremy Burrows", note:"Wed Dec 9, 11am; headshot still to send. River early release 11:20am same day", needsPrepNow:false },
-      { id:304, client:"generate", date:"2026-12-11", title:"Ola end-of-year check-in (Constructive Bio)", note:"Target early to mid Dec; not yet scheduled", needsPrepNow:false },
-    ],
-    "60": [
-      { id:305, client:"generate", date:"2026-12-14", title:"OKRs Q4 review and wrap-up", note:"Mon Dec 14, 10:30am", needsPrepNow:false },
+      { id:305, client:"generate", date:"2026-12-14", title:"OKRs Q4 review and wrap-up", note:"Mon Dec 14, 10:30am, the morning after the Great Wolf Lodge trip", needsPrepNow:false },
       { id:310, client:null, date:"2026-12-14", title:"Birthday: Jax Baker", note:"Mon Dec 14", needsPrepNow:false },
-      { id:311, client:null, date:"2026-12-18", title:"Birthday: Linda Hufnagel (Mom)", note:"Fri Dec 18", needsPrepNow:false },
-      { id:312, client:null, date:"2026-12-24", title:"Christmas break: River off Thu Dec 24 through Fri Jan 1", note:"No school Dec 24 to Jan 1; back Mon Jan 4. River physical Dec 24, 10am. Calendar still shows coaching Dec 24 (Sophia 12pm, Courtney 1pm, Tali 3pm) and Dec 31 (Radar 1:30pm, Tali 3pm)", needsPrepNow:false },
+      { id:321, client:null, date:"2026-12-18", title:"Holiday party at our house", note:"Fri Dec 18, from 4:15pm; 30-45 guests; RSVPs tracked by text and PlanRSVP", needsPrepNow:false },
+      { id:311, client:null, date:"2026-12-18", title:"Birthday: Linda Hufnagel (Mom)", note:"Fri Dec 18, same day as the party", needsPrepNow:false },
+      { id:312, client:null, date:"2026-12-24", title:"Christmas break: River off Thu Dec 24 through Fri Jan 1", note:"No school Dec 24 to Jan 1; back Mon Jan 4. River physical Dec 24, 10am. Coaching is still booked Dec 24 and Dec 31", needsPrepNow:false },
       { id:313, client:null, date:"2026-12-27", title:"Birthday: Jillian", note:"Sun Dec 27", needsPrepNow:false },
     ],
+    "60": [
+      { id:322, client:"glyphic", date:"2027-01-01", title:"Glyphic 2027 rate takes effect ($375/hr, up from $333)", note:"Confirmed to Scotty by email Dec 1; no other changes to monthly invoicing", needsPrepNow:false },
+      { id:306, client:null, date:"2027-01-21", title:"Own Your Review: performance-review playbook session (Admin Awards Institute)", note:"Thu Jan 21, 12pm, virtual", needsPrepNow:false },
+    ],
     "90": [
-      { id:306, client:null, date:"2027-01-21", title:"Admin Awards Institute: performance-review prep session", note:"Thu Jan 21 (from Admin Awards email; not yet on calendar)", needsPrepNow:false },
     ],
   },
   billingTerms: {
@@ -1556,22 +1554,21 @@ let STATE = {
   // cross-checking. Each family item below can carry a `location` field, shown as its own line
   // with a 📍 icon (or ⚠ if locationConflict is true).
   familyItems: [
-    { id:301, date:"2026-11-13", label:"Oliver's birthday at the Point, 2:30-5:30pm (Erin picks up the kids at school)", category:"Family", days:0, done:false },
-    { id:302, date:"2026-11-13", label:"EVENING, DRIVING: Alok Vaid-Menon, 8pm at 3S Artspace, Portsmouth NH. About 1 hour each way with no traffic: leave by 6pm, tacos at 7pm. Expect a late return", category:"Evening Drive", location:"3S Artspace, Portsmouth NH", locationConflict:false, days:0, done:false },
-    { id:303, date:"2026-11-17", label:"EVENING, DRIVING: Dinner with Josh in Lexington, 7pm. Calendar holds TWO reservations at the same time (Post 1917 Steakhouse and Town Meeting Bistro): cancel one. Eerik coaching ends 5:45pm, so allow travel time", category:"Evening Drive", location:"Town Meeting Bistro, Lexington (or Post 1917)", locationConflict:false, days:0, done:false },
-    { id:304, date:"2026-11-18", label:"River: Ortho, 9am", category:"Appointment", location:"133 Littleton Rd, suite 104", locationConflict:false, days:0, done:false },
-    { id:305, date:"2026-11-19", label:"EVENING: Erik's birthday and sleepover, 5-9pm (location not on calendar: confirm drop-off and pick-up). Your Josh call at 7:30pm is virtual", category:"Evening Drive", days:0, done:false },
-    { id:306, date:"2026-11-20", label:"No school: full-day conference (district calendar)", category:"School", days:0, done:false },
-    { id:307, date:"2026-11-24", label:"EVENING, DRIVING: Dinner at Tavern in the Square, Andover, 7-8:30pm. Estimate 30 to 40 minutes each way: leave by 6:15pm", category:"Evening Drive", location:"Tavern in the Square, Andover", locationConflict:false, days:0, done:false },
-    { id:308, date:"2026-11-25", label:"Early release before Thanksgiving break: River dismissed 11:20am (Tigers' Den closes 4pm)", category:"School", days:0, done:false },
-    { id:309, date:"2026-11-26", label:"Thanksgiving break: River off Thu Nov 26 and Fri Nov 27, back Mon Nov 30", category:"School", days:0, done:false },
-    { id:310, date:"2026-12-02", label:"River: Ortho, 10:15am", category:"Appointment", location:"133 Littleton Rd, suite 104", locationConflict:false, days:0, done:false },
-    { id:311, date:"2026-12-09", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
-    { id:312, date:"2026-12-12", label:"EVENING: Holiday Open House, 3:15-8pm (location not on calendar: confirm address and drive time)", category:"Evening Drive", days:0, done:false },
-    { id:313, date:"2026-12-24", label:"River: physical with Carmen, 10am. Christmas break: River off Dec 24 through Jan 1, back Mon Jan 4", category:"Appointment", days:0, done:false },
-    { id:314, date:"2027-01-06", label:"River: Ortho, 3:30pm", category:"Appointment", location:"133 Littleton Rd, suite 104", locationConflict:false, days:0, done:false },
-    { id:315, date:"2027-01-13", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
-    { id:316, date:"2027-01-18", label:"No school: Martin Luther King Jr. Day", category:"School", days:0, done:false },
+    { id:301, date:"2026-12-08", label:"River: chiro x-ray, 3:15pm", category:"Appointment", days:0, done:false },
+    { id:302, date:"2026-12-09", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
+    { id:303, date:"2026-12-12", label:"Weekend trip: drive to NY, 9am. Sunday Dec 13: drive to Great Wolf Lodge at 9am. Back in time for the Mon Dec 14 10:30am OKR wrap-up", category:"Family", days:0, done:false },
+    { id:304, date:"2026-12-18", label:"EVENING, HOSTING: holiday party at our house from 4:15pm, 30-45 guests. RSVPs by text and PlanRSVP. No driving", category:"Evening Drive", location:"41R Beaver Brook Rd, Westford", locationConflict:false, days:0, done:false },
+    { id:305, date:"2026-12-24", label:"River: physical with Carmen, 10am. Christmas break: River off Dec 24 through Jan 1, back Mon Jan 4", category:"Appointment", days:0, done:false },
+    { id:306, date:"2027-01-06", label:"River: Ortho, 3:30pm", category:"Appointment", location:"133 Littleton Rd, suite 104", locationConflict:false, days:0, done:false },
+    { id:307, date:"2027-01-13", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
+    { id:308, date:"2027-01-18", label:"No school: Martin Luther King Jr. Day", category:"School", days:0, done:false },
+    { id:309, date:"2027-02-03", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
+    { id:310, date:"2027-02-15", label:"Winter break: River off Feb 15-19, back Mon Feb 22", category:"School", days:0, done:false },
+    { id:311, date:"2027-03-02", label:"EVENING, DRIVING: Earth to Eve at The Rockwell, 8pm. Dinner and concert in Boston area: leave by 5:15pm", category:"Evening Drive", location:"The Rockwell", locationConflict:false, days:0, done:false },
+    { id:312, date:"2027-03-03", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
+    { id:313, date:"2027-03-12", label:"No school: full-day conference (district calendar)", category:"School", days:0, done:false },
+    { id:314, date:"2027-03-31", label:"Early release: River dismissed 11:20am (district calendar)", category:"School", days:0, done:false },
+    { id:315, date:"2027-04-19", label:"Nova EA Ignite in Maryland, Apr 19-21, overlaps River's spring break (Apr 19-23): plan coverage", category:"Family", days:0, done:false },
     { id:317, date:"2027-05-01", label:"Parents return from Florida (away until May)", category:"Family", days:0, done:false },
     { id:318, date:"2027-08-21", label:"Party, Aug 21: parents secured the caterer; live music is booked (Chris Hayes, rain date Sunday held). Deposit for the band still to send", category:"Family", days:0, done:false },
   ],
@@ -2182,7 +2179,7 @@ function loadIntoState(obj){
   // One-time sync (Nov 12): Look Ahead trimmed to Big items, Family & School Watch refreshed (no sports),
   // invoices matched to the 11/10 sheet, Tali / Helen / Andrew / Elizabeth roster updates.
   // Every step is idempotent. Manual Look Ahead items and manually added dated Family items are kept.
-  const CURRENT_SYNC_NOV12_VERSION = 6;
+  const CURRENT_SYNC_NOV12_VERSION = 7;
   if(!obj.syncNov12Version || obj.syncNov12Version < CURRENT_SYNC_NOV12_VERSION){
     const manual = [];
     ["30","60","90"].forEach(b => (STATE.lookAhead[b]||[]).forEach(it => { if(it.note === "Added manually") manual.push({bucket:b, it}); }));
@@ -2275,6 +2272,48 @@ function loadIntoState(obj){
       STATE.invoices.push({ id:nid++, client:"sakata", desc:"Expenses reimbursed (part of Carve $13,500)", amount:500, status:"paid", sentDate:"2026-09-08", dueDate:"", kind:"reimbursement" });
     }
     if(sk && /expenses reimbursed separately|Project total \$13,000/.test(sk.desc||"")){ sk.desc = "Final balance. Carve paid $13,500 total: $13,000 fees plus $500 expenses (paid to personal account)"; }
+
+    // ---- Dec 4 sync: invoices matched to the 12/4 roster sheet ----
+    STATE.invoices = STATE.invoices.filter(i => !((i.client==="sgh-admin" && near(i.amount,1000) && (i.desc||"").startsWith("Dec")) || (i.client==="sgh-hr" && near(i.amount,700) && (i.desc||"").startsWith("Dec"))));
+    const upd = (pred, f) => { const iv = STATE.invoices.find(pred); if(iv) Object.assign(iv, f); };
+    upd(i => i.client==="sgh-admin" && near(i.amount,1000) && i.status==="pending", { amount:1400, status:"sent", sentDate:"2026-12-04", desc:"Oct & Nov hours" });
+    upd(i => i.client==="sgh-hr" && near(i.amount,700) && i.status==="pending", { amount:2800, status:"sent", sentDate:"2026-12-04", desc:"Oct & Nov hours" });
+    upd(i => i.client==="glyphic" && near(i.amount,3000) && i.status==="pending", { amount:4190.25, status:"sent", sentDate:"2026-12-01", desc:"Nov hours" });
+    upd(i => i.client==="generate" && near(i.amount,7500) && i.status==="pending", { amount:3750, status:"sent", sentDate:"2026-12-01", desc:"Prepay next hours (sheet note says 20 hrs; invoice is for 10)" });
+    // Carve AI total is $13,500 per the sheet
+    const sk2 = STATE.invoices.find(i => i.id===52 && i.client==="sakata");
+    if(sk2){ sk2.amount = 7000; sk2.desc = "Final balance. Carve paid $13,500 total (paid to personal account)"; }
+    STATE.invoices = STATE.invoices.filter(i => !(i.client==="sakata" && i.kind==="reimbursement" && near(i.amount,500)));
+
+    // Statuses and roster notes
+    setSt("regina","active");
+    const gl = STATE.clients.find(x => x.id==="glyphic");
+    if(gl){ gl.meta = (gl.meta||"").replace("Helen Huang (new: weekly, Tuesdays 2pm from Nov 17)","Helen Huang (weekly, Thursdays 5pm ET)"); if(!gl.meta.includes("$375")) gl.meta += " · 2027 rate $375/hr (up from $333) effective Jan"; }
+    const cb = STATE.clients.find(x => x.id==="generate");
+    if(cb && !(cb.meta||"").includes("roster reduced")) cb.meta = (cb.meta||"") + " · roster reduced to Daniel de la Torre plus Jillian's OKR observation; prepay batch now 10 hrs (Dec 1); Ola paused";
+
+    // Contacts
+    const newContacts3 = [
+      { name:"Hannah (intake)", context:"Referral from Sophia (Radar) · intake call Fri Dec 4, 5pm", category:"" },
+      { name:"Erin (referral)", context:"Referral from Sarah: Sarah's friend · reach out to schedule an intro", category:"" },
+      { name:"Isabella Dias", context:"Fundomo Executive Assistant · intro 1:1 Mon Dec 7, 11:30am (intro from Anaida)", category:"" },
+      { name:"Sam Zaloof (Atomic Semi)", context:"Intake, referred by Fundomo · possible coaching or project work", category:"" },
+      { name:"Nora Carroll (Meehan Boyle)", context:"Intake, referred by Lindsay F · possible offsite", category:"" },
+    ];
+    const have3 = new Set(STATE.contacts.map(c => (c.name||"").toLowerCase()));
+    let cid3 = STATE.contacts.length ? Math.max(...STATE.contacts.map(c=>c.id))+1 : 1;
+    newContacts3.forEach(nc => { if(!have3.has(nc.name.toLowerCase())) STATE.contacts.push({ id:cid3++, name:nc.name, context:nc.context, actionItem:"", category:nc.category }); });
+
+    // Actions: SGH Oct & Nov invoices went out Dec 4; add current to-dos
+    STATE.actions = STATE.actions || [];
+    STATE.actions.forEach(a => { if((a.label||"").startsWith("Send October invoice")) a.done = true; });
+    let aid3 = STATE.actions.length ? Math.max(...STATE.actions.map(a=>a.id))+1 : 1;
+    [
+      [null, "Intake call with Hannah today, 5pm (referral from Sophia)", 0],
+      [null, "Reach out to Erin (referral from Sarah)", 3],
+      ["sgh-admin", "Review SGH deck (slides 34-35) and draft Senior Admin Specialist job description before Monday 12/7, 9am", 3],
+      [null, "Holiday party Dec 18: check RSVP count (text and PlanRSVP), confirm food and drink for 30-45 guests", 7],
+    ].forEach(([cl,label,days]) => { if(!STATE.actions.some(a => a.label === label)) STATE.actions.push({ id:aid3++, client:cl, label, days, done:false }); });
 
     STATE.syncNov12Version = CURRENT_SYNC_NOV12_VERSION;
     migratedOct12 = true;
@@ -3167,13 +3206,13 @@ function renderTaxEstimate(pending, outstanding, ytdReceived){
   // Matches the sheet's own formula exactly: Earned & Estimated = YTD Received + Pending
   // (Outstanding/Sent is NOT included in the sheet's tax base — confirmed by reproducing
   // its numbers exactly: 20% × $131,029.25 = $26,205.85).
-  const base = pending + ytdReceived;
+  const base = pending + outstanding + ytdReceived;
   const totalTax = base * (rate / 100);
   const quarterlyAuto = totalTax / 4;
 
   document.getElementById("taxRateInput").value = rate;
   document.getElementById("taxBaseText").textContent =
-    `On $${base.toLocaleString(undefined,{maximumFractionDigits:0})} (Pending + YTD Received — matches your sheet's "Earned & Estimated") → $${totalTax.toLocaleString(undefined,{maximumFractionDigits:0})} estimated total tax`;
+    `On $${base.toLocaleString(undefined,{maximumFractionDigits:0})} (YTD Received + Outstanding + Pending, matches your sheet's "Earned & Estimated") → $${totalTax.toLocaleString(undefined,{maximumFractionDigits:0})} estimated total tax`;
 
   document.getElementById("taxQuarters").innerHTML = ["Q1","Q2","Q3","Q4"].map(q => `
     <div class="tax-q-tile">
