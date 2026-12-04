@@ -803,6 +803,7 @@
       <button class="page-nav-btn active" data-page="main">Main</button>
       <button class="page-nav-btn" data-page="invoicing">Invoicing &amp; Roster</button>
       <button class="page-nav-btn" data-page="selfpay">Self-Pay</button>
+      <button class="page-nav-btn" data-page="revhistory">Revenue History</button>
       <button class="page-nav-btn" data-page="contacts">Non-Clients</button>
     </div>
 
@@ -1085,6 +1086,14 @@
       <div class="panel-head"><div class="titles"><span class="panel-title">Self-Pay Clients</span><span class="badge">Venmo · no invoicing</span></div></div>
       <p class="panel-note" style="margin:0 0 12px;">Log each session and tick it when the Venmo payment arrives. Anything unticked shows as owed. Counts before Dec 4 come from your sheet and are editable. Ask me to sweep your calendar and Venmo emails to fill this in.</p>
       <div id="selfPayPage"></div>
+    </section>
+    </div>
+
+    <div id="page-revhistory" class="page" style="display:none;">
+    <section class="panel" style="margin-top:18px;">
+      <div class="panel-head"><div class="titles"><span class="panel-title">Revenue History by Client</span><span class="badge">2024 to now</span></div></div>
+      <p class="panel-note" style="margin:0 0 12px;">Cash received. 2024 and 2025 come from the prior-year tabs of your Client Roster &amp; Invoicing sheet and are editable. 2026 is live from the Invoice Board and the Self-Pay page. Sent and pending 2026 invoices are shown separately and are not counted as received.</p>
+      <div id="revHistoryPage"></div>
     </section>
     </div>
 
@@ -1429,10 +1438,21 @@ let STATE = {
 
   // Self-Pay tracking: sessions logged going forward (Dec 2026 on); "base" is sessions already
   // counted in the sheet's year-to-date totals, so nothing is double counted.
+  // Revenue History: cash received by client, 2024 and 2025 from the sheet's prior-year tabs (editable). 2026 on is computed live.
+  revHistory: {
+    "Glyphic": { y2024:51434.90, y2025:30219.25 }, "SGH": { y2024:20979, y2025:19532 }, "Radar": { y2024:12250, y2025:16500 },
+    "Constructive Bio": { y2024:0, y2025:43218.21 }, "Fundomo": { y2024:14000, y2025:44750 }, "Hylant": { y2024:7000, y2025:6000 },
+    "Turbocam": { y2024:9568, y2025:9568 }, "Goldcast": { y2024:40000, y2025:12500 }, "Longitude": { y2024:4000, y2025:6500 },
+    "Repare": { y2024:2898, y2025:0 }, "Nova": { y2024:0, y2025:0 }, "AgriBank": { y2024:0, y2025:0 },
+    "Self-pay and ad hoc": { y2024:9137.85, y2025:4147.47 }, "Other one-offs": { y2024:11505.41, y2025:2500 },
+  },
   selfPay: {
     sessions: [],
     base: { "lisa-s":10, "lisa-c":13, "courtney":7, "clodagh":2, "regina":2, "elizabeth":2, "lindsay-flood":1 },
     rates: { "lisa-s":200, "lisa-c":200, "courtney":150, "clodagh":375, "regina":200, "elizabeth":250, "lindsay-flood":200 },
+    // Collected in earlier years, entered by hand. Years from 2026 on roll up automatically from the invoices and session log.
+    prior: { "courtney": { pre2024:0, y2024:0, y2025:3300 } },
+    since: { "lisa-s":"2026", "lisa-c":"2026", "courtney":"2025", "clodagh":"2024", "regina":"2026", "elizabeth":"2026", "lindsay-flood":"2026" },
   },
 
   // Personal Projects — ongoing personal initiatives (party planning, trips, anything that
@@ -1919,11 +1939,18 @@ function loadIntoState(obj){
   STATE.businessInfo = obj.businessInfo || STATE.businessInfo;
   STATE.nextInvoiceNumber = (obj.nextInvoiceNumber !== undefined && obj.nextInvoiceNumber !== null) ? obj.nextInvoiceNumber : STATE.nextInvoiceNumber;
   STATE.personalProjects = obj.personalProjects || STATE.personalProjects;
+  if(obj.revHistory){
+    const rh = {}; Object.keys(STATE.revHistory).forEach(k => { rh[k] = Object.assign({}, STATE.revHistory[k], (obj.revHistory||{})[k] || {}); });
+    Object.keys(obj.revHistory).forEach(k => { if(!rh[k]) rh[k] = obj.revHistory[k]; });
+    STATE.revHistory = rh;
+  }
   if(obj.selfPay){
     STATE.selfPay = {
       sessions: obj.selfPay.sessions || [],
       base: Object.assign({}, STATE.selfPay.base, obj.selfPay.base || {}),
       rates: Object.assign({}, STATE.selfPay.rates, obj.selfPay.rates || {}),
+      prior: Object.assign({}, STATE.selfPay.prior, obj.selfPay.prior || {}),
+      since: Object.assign({}, STATE.selfPay.since, obj.selfPay.since || {}),
     };
   }
 
@@ -3680,18 +3707,22 @@ function spClients(){ return STATE.clients.filter(c => isExcludedFromRevenue(c.i
 function spStats(c){
   const sp = STATE.selfPay;
   const year = new Date().getFullYear().toString();
-  const basePaid = STATE.invoices.filter(i => i.client===c.id && i.kind!=="reimbursement" && i.status==="paid" && (i.sentDate||"").startsWith(year))
-    .reduce((t,i)=>t+(Number(i.amount)||0),0);
+  const invPaid = STATE.invoices.filter(i => i.client===c.id && i.kind!=="reimbursement" && i.status==="paid");
+  const sum = arr => arr.reduce((t,x)=>t+(Number(x.amount)||0),0);
   const mine = sp.sessions.filter(x => x.client===c.id).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-  const trackedPaid = mine.filter(x=>x.paid).reduce((t,x)=>t+(Number(x.amount)||0),0);
-  const owed = mine.filter(x=>!x.paid).reduce((t,x)=>t+(Number(x.amount)||0),0);
+  const paidSess = mine.filter(x=>x.paid);
+  const ytd = sum(invPaid.filter(i=>(i.sentDate||"").startsWith(year))) + sum(paidSess.filter(x=>(x.date||"").startsWith(year)));
+  const pr = (sp.prior||{})[c.id] || {};
+  const priorTotal = (Number(pr.pre2024)||0) + (Number(pr.y2024)||0) + (Number(pr.y2025)||0);
+  const lifetime = sum(invPaid) + sum(paidSess) + priorTotal;
+  const owed = sum(mine.filter(x=>!x.paid));
   const baseN = Number((sp.base||{})[c.id]) || 0;
-  return { mine, collected: basePaid + trackedPaid, owed, sessionCount: baseN + mine.length, unpaidCount: mine.filter(x=>!x.paid).length, baseN, rate: Number((sp.rates||{})[c.id]) || 0 };
+  return { mine, collected: ytd, lifetime, pr, owed, sessionCount: baseN + mine.length, unpaidCount: mine.filter(x=>!x.paid).length, baseN, rate: Number((sp.rates||{})[c.id]) || 0, since: (sp.since||{})[c.id] || "" };
 }
 function spTotals(){
-  let collected=0, owed=0;
-  spClients().forEach(c => { const st = spStats(c); collected += st.collected; owed += st.owed; });
-  return { collected, owed };
+  let collected=0, owed=0, lifetime=0;
+  spClients().forEach(c => { const st = spStats(c); collected += st.collected; owed += st.owed; lifetime += st.lifetime; });
+  return { collected, owed, lifetime };
 }
 function businessTotals(){
   const fee = STATE.invoices.filter(i => i.kind!=="reimbursement" && i.amount!=="" && i.amount!=null && !isExcludedFromRevenue(i.client));
@@ -3720,7 +3751,8 @@ function renderSelfPayPage(){
         <div class="sp-name">${c.name}</div>
         <div class="sp-stat">Type<b>One-time event</b></div>
         <div class="sp-stat">Status<b>Complete</b></div>
-        <div class="sp-stat">Received<b>${spMoney(st.collected)}</b></div>
+        <div class="sp-stat">Received YTD<b>${spMoney(st.collected)}</b></div>
+        <div class="sp-stat">Lifetime<b>${spMoney(st.lifetime)}</b></div>
         <div class="sp-stat">Owed<b>${spMoney(st.owed)}</b></div>
       </div></div>`;
     }
@@ -3739,19 +3771,27 @@ function renderSelfPayPage(){
         <div class="sp-stat">Sessions before tracking<b><input type="number" step="1" data-sp-base="${c.id}" value="${st.baseN}"></b></div>
         <div class="sp-stat">Sessions total<b>${st.sessionCount}</b></div>
         <div class="sp-stat">Collected YTD<b>${spMoney(st.collected)}</b></div>
+        <div class="sp-stat">Lifetime<b>${spMoney(st.lifetime)}</b></div>
         <div class="sp-stat">Owed<b class="${st.owed>0?"sp-owed":""}">${spMoney(st.owed)}${st.unpaidCount?` (${st.unpaidCount} session${st.unpaidCount>1?"s":""})`:""}</b></div>
         <button class="mini-btn" data-sp-add="${c.id}">+ Log session</button>
+      </div>
+      <div class="sp-sess" style="border-top:none; margin-top:4px;">
+        <span class="sp-stat">Client since <input type="text" data-sp-since="${c.id}" value="${escAttr(st.since)}" style="width:60px;"></span>
+        <span class="sp-stat">Collected before 2024 <input type="number" data-sp-prior="${c.id}|pre2024" value="${Number(st.pr.pre2024)||0}"></span>
+        <span class="sp-stat">in 2024 <input type="number" data-sp-prior="${c.id}|y2024" value="${Number(st.pr.y2024)||0}"></span>
+        <span class="sp-stat">in 2025 <input type="number" data-sp-prior="${c.id}|y2025" value="${Number(st.pr.y2025)||0}"></span>
       </div>${sessHtml}</div>`;
   }).join("");
   el.innerHTML = `<div class="selfpay-strip" style="margin-bottom:14px;">
       <div class="selfpay-tile"><div class="lbl">Collected YTD</div><div class="val">${spMoney(tot.collected)}</div></div>
+      <div class="selfpay-tile"><div class="lbl">Collected lifetime</div><div class="val">${spMoney(tot.lifetime)}</div></div>
       <div class="selfpay-tile"><div class="lbl">Owed (sessions held, Venmo not received)</div><div class="val">${spMoney(tot.owed)}</div></div>
       <div class="selfpay-tile total"><div class="lbl">Self-pay total</div><div class="val">${spMoney(tot.collected+tot.owed)}</div></div>
     </div>` + (rows || `<div class="empty-state">No self-pay clients yet.</div>`);
 }
 (function(){
   const root = document.getElementById("selfPayPage");
-  const redo = () => { renderSelfPayPage(); renderRevenueSnapshot(); renderSelfPayDashboard(); markDirty(); };
+  const redo = () => { renderSelfPayPage(); renderRevenueSnapshot(); renderRevenueHistory(); renderSelfPayDashboard(); markDirty(); };
   root.addEventListener("click", e => {
     const add = e.target.closest("[data-sp-add]"), del = e.target.closest("[data-sp-del]");
     if(add){
@@ -3768,12 +3808,63 @@ function renderSelfPayPage(){
     const t = e.target, sp = STATE.selfPay;
     if(t.dataset.spStatus){ const c = STATE.clients.find(x=>x.id===t.dataset.spStatus); if(c) c.status = t.value; }
     else if(t.dataset.spRate){ sp.rates[t.dataset.spRate] = Number(t.value)||0; }
+    else if(t.dataset.spSince){ sp.since[t.dataset.spSince] = t.value.trim(); }
+    else if(t.dataset.spPrior){ const [cid,k] = t.dataset.spPrior.split("|"); sp.prior[cid] = sp.prior[cid] || {}; sp.prior[cid][k] = Number(t.value)||0; }
     else if(t.dataset.spBase){ sp.base[t.dataset.spBase] = Number(t.value)||0; }
     else if(t.dataset.spF){
       const row = t.closest("[data-sid]"), x = sp.sessions.find(y => y.id === Number(row.dataset.sid));
       if(x){ const f = t.dataset.spF; x[f] = f==="paid" ? t.checked : (f==="amount" ? (Number(t.value)||0) : t.value); if(f==="paid") x.paidDate = t.checked ? todayISO() : ""; }
     }
     redo();
+  });
+})();
+
+/* ---------- Revenue History page ---------- */
+function revGroup(clientId){
+  const m = { "glyphic":"Glyphic", "sgh-hr":"SGH", "sgh-admin":"SGH", "radar":"Radar", "generate":"Constructive Bio", "fundomo":"Fundomo",
+    "brittany":"Hylant", "nova":"Nova", "agribank":"AgriBank" };
+  if(clientId === null || clientId === undefined || clientId === "null") return "Turbocam";
+  if(isExcludedFromRevenue(clientId)) return "Self-pay and ad hoc";
+  return m[clientId] || "Other one-offs";
+}
+function renderRevenueHistory(){
+  const el = document.getElementById("revHistoryPage"); if(!el) return;
+  const rh = STATE.revHistory, y26 = {}, out26 = {};
+  STATE.invoices.forEach(i => {
+    if(i.kind==="reimbursement" || isExcludedFromRevenue(i.client)) return;
+    const g = revGroup(i.client), a = Number(i.amount)||0;
+    if(i.status==="paid") y26[g] = (y26[g]||0) + a;
+    else out26[g] = (out26[g]||0) + a;
+  });
+  y26["Self-pay and ad hoc"] = (y26["Self-pay and ad hoc"]||0) + spTotals().collected;
+  const groups = Array.from(new Set([].concat(Object.keys(rh), Object.keys(y26), Object.keys(out26))));
+  const rows = groups.map(g => {
+    const a = Number((rh[g]||{}).y2024)||0, b = Number((rh[g]||{}).y2025)||0, c = y26[g]||0, o = out26[g]||0;
+    return { g, a, b, c, o, life: a+b+c };
+  }).sort((x,y) => y.life - x.life);
+  const T = rows.reduce((t,r) => ({ a:t.a+r.a, b:t.b+r.b, c:t.c+r.c, o:t.o+r.o, life:t.life+r.life }), { a:0,b:0,c:0,o:0,life:0 });
+  const m = n => "$" + Math.round(n).toLocaleString();
+  const inp = (g,k,v) => `<input type="number" step="1" data-rh="${escAttr(g)}|${k}" value="${Math.round(v*100)/100}" style="width:100px;">`;
+  el.innerHTML = `<div class="selfpay-strip" style="margin-bottom:14px;">
+      <div class="selfpay-tile"><div class="lbl">2024 received</div><div class="val">${m(T.a)}</div></div>
+      <div class="selfpay-tile"><div class="lbl">2025 received</div><div class="val">${m(T.b)}</div></div>
+      <div class="selfpay-tile"><div class="lbl">2026 received YTD</div><div class="val">${m(T.c)}</div></div>
+      <div class="selfpay-tile total"><div class="lbl">Lifetime since 2024</div><div class="val">${m(T.life)}</div></div>
+    </div>
+    <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
+      <thead><tr style="text-align:left; color:var(--ink-soft);"><th style="padding:6px;">Client</th><th>2024</th><th>2025</th><th>2026 YTD</th><th>Lifetime</th><th>2026 sent + pending</th></tr></thead>
+      <tbody>${rows.map(r => `<tr style="border-top:1px solid var(--line);"><td style="padding:6px; font-weight:600;">${r.g}</td><td>${inp(r.g,"y2024",r.a)}</td><td>${inp(r.g,"y2025",r.b)}</td><td>${m(r.c)}</td><td><b>${m(r.life)}</b></td><td>${r.o?m(r.o):""}</td></tr>`).join("")}
+      <tr style="border-top:2px solid var(--ink); font-weight:700;"><td style="padding:6px;">Total</td><td>${m(T.a)}</td><td>${m(T.b)}</td><td>${m(T.c)}</td><td>${m(T.life)}</td><td>${m(T.o)}</td></tr></tbody>
+    </table></div>`;
+}
+(function(){
+  const root = document.getElementById("revHistoryPage");
+  root.addEventListener("change", e => {
+    const t = e.target; if(!t.dataset.rh) return;
+    const [g,k] = t.dataset.rh.split("|");
+    STATE.revHistory[g] = STATE.revHistory[g] || {};
+    STATE.revHistory[g][k] = Number(t.value)||0;
+    renderRevenueHistory(); markDirty();
   });
 })();
 
@@ -3790,6 +3881,7 @@ function renderAll(){
   renderReceivablesSummary();
   renderRevenueSnapshot();
   renderSelfPayPage();
+  renderRevenueHistory();
   renderInvoiceChecklist();
   renderMonthlySummary();
   renderContacts();
