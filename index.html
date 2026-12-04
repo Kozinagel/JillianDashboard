@@ -2179,7 +2179,7 @@ function loadIntoState(obj){
   // One-time sync (Nov 12): Look Ahead trimmed to Big items, Family & School Watch refreshed (no sports),
   // invoices matched to the 11/10 sheet, Tali / Helen / Andrew / Elizabeth roster updates.
   // Every step is idempotent. Manual Look Ahead items and manually added dated Family items are kept.
-  const CURRENT_SYNC_NOV12_VERSION = 7;
+  const CURRENT_SYNC_NOV12_VERSION = 8;
   if(!obj.syncNov12Version || obj.syncNov12Version < CURRENT_SYNC_NOV12_VERSION){
     const manual = [];
     ["30","60","90"].forEach(b => (STATE.lookAhead[b]||[]).forEach(it => { if(it.note === "Added manually") manual.push({bucket:b, it}); }));
@@ -2314,6 +2314,18 @@ function loadIntoState(obj){
       ["sgh-admin", "Review SGH deck (slides 34-35) and draft Senior Admin Specialist job description before Monday 12/7, 9am", 3],
       [null, "Holiday party Dec 18: check RSVP count (text and PlanRSVP), confirm food and drink for 30-45 guests", 7],
     ].forEach(([cl,label,days]) => { if(!STATE.actions.some(a => a.label === label)) STATE.actions.push({ id:aid3++, client:cl, label, days, done:false }); });
+
+    // ---- Dec 4 (later): self-pay totals per updated sheet ----
+    const spTarget = { "lisa-s":2000, "lisa-c":2600, "courtney":1050, "clodagh":750, "regina":400, "elizabeth":500, "lindsay-flood":200 };
+    Object.keys(spTarget).forEach(cl => {
+      const fixed = STATE.invoices.filter(i => i.client===cl && i.kind!=="reimbursement" && !(i.desc||"").startsWith("YTD per self-pay"))
+        .reduce((t,i) => t + (Number(i.amount)||0), 0);
+        const ytd = STATE.invoices.find(i => i.client===cl && (i.desc||"").startsWith("YTD per self-pay"));
+      if(ytd) ytd.amount = Math.max(0, spTarget[cl] - fixed);
+    });
+    setSt("regina","paused");
+    const cbi = STATE.invoices.find(i => i.client==="generate" && near(i.amount,3750) && i.status==="sent");
+    if(cbi) cbi.desc = "Prepay next 10 hours";
 
     STATE.syncNov12Version = CURRENT_SYNC_NOV12_VERSION;
     migratedOct12 = true;
