@@ -2242,7 +2242,7 @@ function loadIntoState(obj){
   // One-time sync (Nov 12): Look Ahead trimmed to Big items, Family & School Watch refreshed (no sports),
   // invoices matched to the 11/10 sheet, Tali / Helen / Andrew / Elizabeth roster updates.
   // Every step is idempotent. Manual Look Ahead items and manually added dated Family items are kept.
-  const CURRENT_SYNC_NOV12_VERSION = 10;
+  const CURRENT_SYNC_NOV12_VERSION = 12;
   if(!obj.syncNov12Version || obj.syncNov12Version < CURRENT_SYNC_NOV12_VERSION){
     const manual = [];
     ["30","60","90"].forEach(b => (STATE.lookAhead[b]||[]).forEach(it => { if(it.note === "Added manually") manual.push({bucket:b, it}); }));
@@ -2408,6 +2408,56 @@ function loadIntoState(obj){
     const rl = "Follow up: Regina Venmo for the 11/24 session (reminder sent 12/4)";
     if(!STATE.actions.some(a => a.label === rl)){
       STATE.actions.push({ id: STATE.actions.length ? Math.max(...STATE.actions.map(a=>a.id))+1 : 1, client:null, label:rl, days:5, done:false });
+    }
+
+    // ---- Dec 9 sync: match the sheet (Glyphic Oct paid, Radar prepay sent), self-pay updates, follow-ups ----
+    const inv9 = (cl, amt, st) => STATE.invoices.find(i => i.client===cl && near(i.amount,amt) && i.status===st);
+    const g9 = inv9("glyphic", 3663, "sent");
+    if(g9){ g9.status = "paid"; g9.sentDate = "2026-11-09"; }
+    if(!STATE.invoices.some(i => i.client==="radar" && near(i.amount,3750) && (i.sentDate||"")==="2026-12-06")){
+      STATE.invoices.push({ id: Math.max(...STATE.invoices.map(i=>Number(i.id)||0)) + 1, client:"radar", desc:"Prepay next 10 hours (Dec+)", amount:3750, status:"sent", sentDate:"2026-12-06", dueDate:"", kind:"fee" });
+    }
+    // Courtney: sheet now shows 5 sessions / $750
+    STATE.selfPay.base.courtney = 5;
+    const cy = STATE.invoices.find(i => i.client==="courtney" && (i.desc||"").startsWith("YTD per self-pay"));
+    if(cy) cy.amount = 750;
+    // Regina's Venmo for the 11/24 session landed Dec 5
+    STATE.selfPay.sessions.forEach(x => { if(x.client==="regina" && x.date==="2026-11-24" && !x.paid){ x.paid = true; x.paidDate = "2026-12-05"; x.note = "Venmo received 12/5"; } });
+    // Hannah Richards: new self-pay client (referred by Sophia, $200, weekly to start)
+    if(!STATE.clients.some(c => c.id==="hannah")){
+      STATE.clients.push({ id:"hannah", name:"Hannah Richards", meta:"Self-pay · weekly to start · referred by Sophia (Radar) · intake Dec 4", engagements:["coaching"], prepStyle:"none", status:"active" });
+    }
+    STATE.billingTerms.hannah = STATE.billingTerms.hannah || { type:"hourly", hourlyRate:200, selfPay:true };
+    STATE.selfPay.rates.hannah = STATE.selfPay.rates.hannah || 200;
+    STATE.selfPay.base.hannah = STATE.selfPay.base.hannah || 0;
+    STATE.selfPay.since.hannah = STATE.selfPay.since.hannah || "2026";
+    STATE.contacts = STATE.contacts.filter(c => (c.name||"") !== "Hannah (intake)");
+    // Actions: close what is done, add current follow-ups
+    STATE.actions = STATE.actions || [];
+    STATE.actions.forEach(a => {
+      const l = a.label || "";
+      if(l.startsWith("Follow up: Regina Venmo") || l.startsWith("Intake call with Hannah") || l.startsWith("Review SGH deck")) a.done = true;
+    });
+    let aid9 = STATE.actions.length ? Math.max(...STATE.actions.map(a=>a.id))+1 : 1;
+    [
+      [null, "Hannah (self-pay, referred by Sophia): confirm whether the Dec 4 intake is billable (Venmo) and book her next session; none is on the calendar yet", 2],
+      [null, "Reply to Fiona (Carve): Cate Stamos CV, OK to use your May webinar clip, and set a January chat about the EAxExec workshop", 3],
+      ["radar", "Radar prepay invoice ($3,750) sent 12/6: watch for payment", 14],
+      ["sgh-hr", "SGH Oct & Nov invoices ($2,800 Ops, $1,400 Admin) sent 12/4: watch for payment; the older $2,450 Ops invoice (10/12) is still open", 7],
+      [null, "Gillian: calendar shows sessions Dec 18 and Jan 1 but your sheet lists her as paused: confirm status and billing", 5],
+    ].forEach(([cl,label,days]) => { if(!STATE.actions.some(a => a.label === label)) STATE.actions.push({ id:aid9++, client:cl, label, days, done:false }); });
+    // Look Ahead: Carve workshop idea; Family: River chiro Dec 17
+    const la9 = STATE.lookAhead["60"] = STATE.lookAhead["60"] || [];
+    if(!la9.some(x => x.id===323)) la9.push({ id:323, client:null, date:"2027-01-31", title:"Carve EAxExec workshop idea: Fiona wants to chat in January", note:"Partnership/competencies facilitation; only if you have capacity", needsPrepNow:false });
+    if(!STATE.familyItems.some(x => x.id===319)) STATE.familyItems.push({ id:319, date:"2026-12-17", label:"River: chiro & x-ray, 3:15pm", category:"Appointment", days:0, done:false });
+
+    // ---- Dec 9 answers: Hannah intake was free; Gillian sessions are friendly chats ----
+    STATE.actions = STATE.actions || [];
+    STATE.actions = STATE.actions.filter(a => !(a.label||"").startsWith("Gillian: calendar shows sessions"));
+    STATE.actions.forEach(a => { if((a.label||"").startsWith("Hannah (self-pay, referred by Sophia): confirm")) a.label = "Hannah (self-pay, referred by Sophia): book her next session; none is on the calendar yet"; });
+    const mv = "Move the SGH Title Project meeting on Dec 24 (Christmas Eve, 4pm)";
+    if(!STATE.actions.some(a => a.label === mv)){
+      STATE.actions.push({ id: STATE.actions.length ? Math.max(...STATE.actions.map(a=>a.id))+1 : 1, client:"sgh-hr", label:mv, days:10, done:false });
     }
 
     STATE.syncNov12Version = CURRENT_SYNC_NOV12_VERSION;
